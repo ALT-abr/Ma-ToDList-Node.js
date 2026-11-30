@@ -57,12 +57,33 @@ class JeuScene extends Phaser.Scene {
       this.panier.x = Phaser.Math.Clamp(pointeur.x, 60, this.scale.width - 60);
     });
 
+    this.texte = this.add.text(16, 16, "", { fontSize: "18px", color: "#FFFFFF" });
+    this.majTexte();
+
     this.cartes = this.physics.add.group();
-      this.time.addEvent({
+    this.physics.add.overlap(this.panier, this.cartes, this.attraper, null, this);
+    this.time.addEvent({
         delay: 1200, loop: true,
         callback: this.lancerCarte, callbackScope: this,
     });
       
+  }
+
+  attraper(panier, carte) {
+    carte.body.enable = false; // ne compte qu'une fois
+    this.score += 1;
+    this.majTexte();
+    carte.destroy();
+  }
+  
+  rater(carte) {
+    carte.destroy();
+    this.vies -= 1;
+    this.majTexte();
+  }
+  
+  majTexte() {
+    this.texte.setText(`Score : ${this.score}   Vies : ${this.vies}`);
   }
 
   lancerCarte() {
@@ -83,6 +104,11 @@ class JeuScene extends Phaser.Scene {
     if (this.touches.left.isDown) this.panier.body.setVelocityX(-vitesse);
     else if (this.touches.right.isDown) this.panier.body.setVelocityX(vitesse);
     else this.panier.body.setVelocityX(0);
+
+    for (const carte of [...this.cartes.getChildren()]) {
+      if (carte.y > this.scale.height) this.rater(carte);
+    }
+
   }
 }
  
