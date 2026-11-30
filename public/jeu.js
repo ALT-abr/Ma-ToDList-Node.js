@@ -73,13 +73,20 @@ class JeuScene extends Phaser.Scene {
     carte.body.enable = false; // ne compte qu'une fois
     this.score += 1;
     this.majTexte();
-    carte.destroy();
+    this.tweens.add({
+      targets: carte, scale: 1.4, alpha: 0, duration: 250,
+      onComplete: () => carte.destroy(),
+    });
+    this.tweens.add({ targets: this.panier, scaleX: 1.15, duration: 80, yoyo: true });
   }
   
   rater(carte) {
     carte.destroy();
     this.vies -= 1;
     this.majTexte();
+    this.cameras.main.shake(150, 0.01);
+
+    if (this.vies === 0) this.scene.start("fin", { score: this.score });
   }
   
   majTexte() {
@@ -111,6 +118,31 @@ class JeuScene extends Phaser.Scene {
 
   }
 }
+
+class FinScene extends Phaser.Scene {
+  constructor() {
+    super("fin");
+  }
+ 
+  init(donnees) {
+    this.score = donnees.score;
+  }
+ 
+  create() {
+    const { width, height } = this.scale;
+    this.add.text(width / 2, height / 2 - 30, "Partie terminée", {
+      fontSize: "36px", color: "#F97316", fontStyle: "bold",
+    }).setOrigin(0.5);
+    this.add.text(width / 2, height / 2 + 20, `Score : ${this.score}`, {
+      fontSize: "22px", color: "#FFFFFF",
+    }).setOrigin(0.5);
+    this.add.text(width / 2, height / 2 + 60, "Espace pour rejouer", {
+      fontSize: "16px", color: "#CBD5E1",
+    }).setOrigin(0.5);
+    this.input.keyboard.once("keydown-SPACE", () => this.scene.start("jeu"));
+  }
+}
+
  
 // Toujours en fin de fichier, après les classes
 const config = {
@@ -122,6 +154,7 @@ const config = {
   physics: { default: "arcade", arcade: { debug: true } },
   scene: [MenuScene],
   scene: [MenuScene, JeuScene],
+  scene: [MenuScene, JeuScene, FinScene],
 };
  
 new Phaser.Game(config);
