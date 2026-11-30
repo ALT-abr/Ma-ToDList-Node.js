@@ -1,5 +1,16 @@
 "use strict";
 const API_URL = "/tasks";
+
+async function chargerTaches() {
+  try {
+    const reponse = await fetch(API_URL);
+    const taches = await reponse.json();
+    return taches.filter((t) => !t.done);
+  } catch (err) {
+    return [];
+  }
+}
+
  
 class MenuScene extends Phaser.Scene {
   constructor() {
@@ -28,6 +39,12 @@ class JeuScene extends Phaser.Scene {
   create() {
     this.score = 0;
     this.vies = 3;
+
+    this.taches = [{ id: null, title: "Tâche" }];
+    chargerTaches().then((taches) => {
+      if (taches.length > 0) this.taches = taches;
+    });
+
  
     // Le panier : un rectangle avec un corps physique
     this.panier = this.add.rectangle(400, 420, 120, 20, 0xf97316);
@@ -39,7 +56,27 @@ class JeuScene extends Phaser.Scene {
     this.input.on("pointermove", (pointeur) => {
       this.panier.x = Phaser.Math.Clamp(pointeur.x, 60, this.scale.width - 60);
     });
+
+    this.cartes = this.physics.add.group();
+      this.time.addEvent({
+        delay: 1200, loop: true,
+        callback: this.lancerCarte, callbackScope: this,
+    });
+      
   }
+
+  lancerCarte() {
+    const tache = Phaser.Utils.Array.GetRandom(this.taches);
+    const x = Phaser.Math.Between(20, this.scale.width - 180);
+    const carte = this.add.text(x, -30, tache.title, {
+      fontSize: "16px", color: "#18181B", backgroundColor: "#FFF7ED",
+      padding: { x: 10, y: 6 },
+    });
+    carte.setData("tache", tache);
+    this.cartes.add(carte);
+    carte.body.setVelocityY(120 + this.score * 10);
+  }
+
  
   update() {
     const vitesse = 450;
